@@ -13,6 +13,10 @@ local ShouldUnitAuraInstanceBeSecret = C_Secrets.ShouldUnitAuraInstanceBeSecret
 local BAGSLOT, BANK, UNKNOWN = BAGSLOT, BANK, UNKNOWN
 local LEARNT_STRING = "|cffff0000"..ALREADY_LEARNED.."|r"
 
+-- 兼容新老版本获取图标ID的API
+local GetSpellTexture = (C_Spell and C_Spell.GetSpellTexture) or GetSpellTexture
+local GetItemIconByID = (C_Item and C_Item.GetItemIconByID) or GetItemIconByID
+
 local types = {
 	spell = SPELLS.."ID:",
 	item = ITEMS.."ID:",
@@ -21,6 +25,7 @@ local types = {
 	achievement = ACHIEVEMENTS.."ID:",
 	currency = CURRENCY.."ID:",
 	azerite = L["Trait"].."ID:",
+	icon = SELF_HIGHLIGHT_ICON.."ID:", -- 新增
 }
 
 function TT:AddLineForID(id, linkType, noadd)
@@ -55,6 +60,39 @@ function TT:AddLineForID(id, linkType, noadd)
 	end
 
 	self:AddDoubleLine(linkType, format(DB.InfoColor.."%s|r", id))
+
+	-- 新增：获取并显示 图标ID
+	local iconID
+	if linkType == types.spell then
+		if GetSpellTexture then
+			local ok, res = pcall(GetSpellTexture, id)
+			if ok then iconID = res end
+		end
+	elseif linkType == types.item then
+		if GetItemIconByID then
+			local ok, res = pcall(GetItemIconByID, id)
+			if ok then iconID = res end
+		end
+	end
+
+	if iconID then
+		-- 去重检查，防止有些特殊情况会多次调用
+		local hasIconID = false
+		for i = 1, self:NumLines() do
+			local line = _G[self:GetName().."TextLeft"..i]
+			if line then
+				local text = line:GetText()
+				if text and B:NotSecretValue(text) and text == types.icon then
+					hasIconID = true
+					break
+				end
+			end
+		end
+		if not hasIconID then
+			self:AddDoubleLine(types.icon, format(DB.InfoColor.."%s|r", iconID))
+		end
+	end
+
 	self:Show()
 end
 
