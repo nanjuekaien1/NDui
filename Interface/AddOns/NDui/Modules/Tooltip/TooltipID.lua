@@ -25,7 +25,7 @@ local types = {
 	achievement = ACHIEVEMENTS.."ID:",
 	currency = CURRENCY.."ID:",
 	azerite = L["Trait"].."ID:",
-	icon = "图标ID：", -- 新增
+	icon = SELF_HIGHLIGHT_ICON.."ID:", -- 新增
 }
 
 function TT:AddLineForID(id, linkType, noadd)
