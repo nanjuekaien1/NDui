@@ -25,7 +25,7 @@ local types = {
 	achievement = ACHIEVEMENTS.."ID:",
 	currency = CURRENCY.."ID:",
 	azerite = L["Trait"].."ID:",
-	icon = SELF_HIGHLIGHT_ICON.."ID:", -- 新增
+	icon = "图标ID：", -- 新增
 }
 
 function TT:AddLineForID(id, linkType, noadd)
@@ -76,21 +76,7 @@ function TT:AddLineForID(id, linkType, noadd)
 	end
 
 	if iconID then
-		-- 去重检查，防止有些特殊情况会多次调用
-		local hasIconID = false
-		for i = 1, self:NumLines() do
-			local line = _G[self:GetName().."TextLeft"..i]
-			if line then
-				local text = line:GetText()
-				if text and B:NotSecretValue(text) and text == types.icon then
-					hasIconID = true
-					break
-				end
-			end
-		end
-		if not hasIconID then
-			self:AddDoubleLine(types.icon, format(DB.InfoColor.."%s|r", iconID))
-		end
+		self:AddDoubleLine(types.icon, format(DB.InfoColor.."%s|r", iconID))
 	end
 
 	self:Show()
