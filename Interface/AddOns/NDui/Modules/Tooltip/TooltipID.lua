@@ -13,9 +13,8 @@ local ShouldUnitAuraInstanceBeSecret = C_Secrets.ShouldUnitAuraInstanceBeSecret
 local BAGSLOT, BANK, UNKNOWN = BAGSLOT, BANK, UNKNOWN
 local LEARNT_STRING = "|cffff0000"..ALREADY_LEARNED.."|r"
 
--- 兼容新老版本获取图标ID的API
-local GetSpellTexture = (C_Spell and C_Spell.GetSpellTexture) or GetSpellTexture
-local GetItemIconByID = (C_Item and C_Item.GetItemIconByID) or GetItemIconByID
+local C_Spell_GetSpellTexture = C_Spell and C_Spell.GetSpellTexture
+local C_Item_GetItemIconByID = C_Item and C_Item.GetItemIconByID
 
 local types = {
 	spell = SPELLS.."ID:",
@@ -61,21 +60,15 @@ function TT:AddLineForID(id, linkType, noadd)
 
 	self:AddDoubleLine(linkType, format(DB.InfoColor.."%s|r", id))
 
-	-- 新增：获取并显示 图标ID
+	-- 获取并显示 图标ID
 	local iconID
 	if linkType == types.spell then
-		if GetSpellTexture then
-			local ok, res = pcall(GetSpellTexture, id)
-			if ok then iconID = res end
-		end
+		iconID = C_Spell_GetSpellTexture and C_Spell_GetSpellTexture(id)
 	elseif linkType == types.item then
-		if GetItemIconByID then
-			local ok, res = pcall(GetItemIconByID, id)
-			if ok then iconID = res end
-		end
+		iconID = C_Item_GetItemIconByID and C_Item_GetItemIconByID(id)
 	end
 
-	if iconID then
+	if iconID and B:NotSecretValue(iconID) then
 		self:AddDoubleLine(types.icon, format(DB.InfoColor.."%s|r", iconID))
 	end
 
