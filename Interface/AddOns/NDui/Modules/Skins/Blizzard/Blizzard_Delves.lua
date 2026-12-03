@@ -27,9 +27,10 @@ C.themes["Blizzard_DelvesCompanionConfiguration"] = function()
 	B.ReskinPortraitFrame(DelvesCompanionConfigurationFrame)
 	B.Reskin(DelvesCompanionConfigurationFrame.CompanionConfigShowAbilitiesButton)
 
-	reskinOptionSlot(DelvesCompanionConfigurationFrame.CompanionCombatRoleSlot, true)
-	reskinOptionSlot(DelvesCompanionConfigurationFrame.CompanionUtilityTrinketSlot)
-	reskinOptionSlot(DelvesCompanionConfigurationFrame.CompanionCombatTrinketSlot)
+	local companionSlots = DelvesCompanionConfigurationFrame.CompanionSlots
+	reskinOptionSlot(companionSlots.CompanionCombatRoleSlot, true)
+	reskinOptionSlot(companionSlots.CompanionUtilityTrinketSlot)
+	reskinOptionSlot(companionSlots.CompanionCombatTrinketSlot)
 
 	B.ReskinPortraitFrame(DelvesCompanionAbilityListFrame)
 	B.ReskinDropDown(DelvesCompanionAbilityListFrame.DelvesCompanionRoleDropdown)
@@ -58,6 +59,7 @@ local function handleReward(rewardFrame)
 		rewardFrame.NameFrame:SetAlpha(0)
 		rewardFrame.bg = B.ReskinIcon(rewardFrame.Icon)
 		B.ReskinIconBorder(rewardFrame.IconBorder, true)
+		B.LockTexCoords(rewardFrame)
 	end
 end
 

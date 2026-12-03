@@ -653,13 +653,12 @@ function module:SetupMinimap()
 
 	-- Hide Blizz
 	MinimapCluster:EnableMouse(false)
-	MinimapCluster.BorderTop:Hide()
-	MinimapCluster.ZoneTextButton:Hide()
 	Minimap:SetArchBlobRingScalar(0)
 	Minimap:SetQuestBlobRingScalar(0)
 	B.HideObject(Minimap.ZoomIn)
 	B.HideObject(Minimap.ZoomOut)
 	B.HideObject(MinimapCompassTexture)
+	B.HideObject(MinimapCluster.ZoneTextButton)
 
 	_G.MinimapCluster.Tracking:SetAlpha(0)
 	_G.MinimapCluster.Tracking:SetScale(0.0001)
@@ -668,6 +667,9 @@ function module:SetupMinimap()
 	if MinimapBackdrop.StaticOverlayTexture then
 		MinimapBackdrop.StaticOverlayTexture:SetInside(Minimap)
 		MinimapBackdrop.StaticOverlayTexture:SetTexCoord(.2, .8, .2, .8)
+	end
+	if MinimapBackdrop.ExternalEventURLButton then
+		MinimapBackdrop.ExternalEventURLButton:Hide()
 	end
 
 	-- Add Elements
