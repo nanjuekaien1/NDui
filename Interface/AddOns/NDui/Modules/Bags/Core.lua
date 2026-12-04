@@ -3,6 +3,7 @@ local B, C, L, DB = unpack(ns)
 
 local module = B:RegisterModule("Bags")
 local cargBags = ns.cargBags
+local bagStrings = cargBags.BagStrings
 local ipairs, strmatch, unpack, ceil = ipairs, string.match, unpack, math.ceil
 local C_NewItems_IsNewItem, C_NewItems_RemoveNewItem, C_Timer_After = C_NewItems.IsNewItem, C_NewItems.RemoveNewItem, C_Timer.After
 local C_AzeriteEmpoweredItem_IsAzeriteEmpoweredItemByID = C_AzeriteEmpoweredItem.IsAzeriteEmpoweredItemByID
@@ -20,7 +21,7 @@ local ACCOUNT_BANK_TYPE = Enum.BankType.Account or 2
 
 local sortCache = {}
 function module:ReverseSort()
-	for bag = 0, 4 do
+	for _, bag in ipairs(bagStrings.normal) do
 		local numSlots = GetContainerNumSlots(bag)
 		for slot = 1, numSlots do
 			local info = C_Container.GetContainerItemInfo(bag, slot)
@@ -39,7 +40,7 @@ function module:ReverseSort()
 end
 
 local function CheckForBagReagent(name)
-	return not (name == "BagReagent" and GetContainerNumSlots(5) == 0)
+	return not (name == "BagReagent" and GetContainerNumSlots(bagStrings.reagentbag[1]) == 0)
 end
 
 -- 分类滚动列表
@@ -552,34 +553,22 @@ function module:GetContainerEmptySlot(bagID)
 	end
 end
 
+local emptySlotBags = {
+	Bag = bagStrings.normal,
+	Bank = bagStrings.bank,
+	BagReagent = bagStrings.reagentbag,
+	Account = bagStrings.accountbank,
+}
+
 function module:GetEmptySlot(name)
 	name = strmatch(name, "^(.-)Other$") or name
+	local bags = emptySlotBags[name]
+	if not bags then return end
 
-	if name == "Bag" then
-		for bagID = 0, 4 do
-			local slotID = module:GetContainerEmptySlot(bagID)
-			if slotID then
-				return bagID, slotID
-			end
-		end
-	elseif name == "Bank" then
-		for bagID = 6, 11 do
-			local slotID = module:GetContainerEmptySlot(bagID)
-			if slotID then
-				return bagID, slotID
-			end
-		end
-	elseif name == "BagReagent" then
-		local slotID = module:GetContainerEmptySlot(5)
+	for _, bagID in ipairs(bags) do
+		local slotID = self:GetContainerEmptySlot(bagID)
 		if slotID then
-			return 5, slotID
-		end
-	elseif name == "Account" then
-		for bagID = 12, 16 do
-			local slotID = module:GetContainerEmptySlot(bagID)
-			if slotID then
-				return bagID, slotID
-			end
+			return bagID, slotID
 		end
 	end
 end
@@ -1013,7 +1002,7 @@ function module:OnLogin()
 		AddNewContainer("Bag", 13, "BagDecor", filters.bagDecor)
 		if compactLayout then AddNewContainer("Bag", 1, "BagOther", filters.onlyBags) end
 
-		f.main = MyContainer:New("Bag", {Bags = "bags", BagType = "Bag"})
+		f.main = MyContainer:New("Bag", {Bags = bagStrings.bags, BagType = "Bag"})
 		f.main.__anchor = {"BOTTOMRIGHT", -50, 50}
 		f.main:SetPoint(unpack(f.main.__anchor))
 		f.main:SetFilter(compactLayout and function() end or filters.onlyBags, true)
@@ -1036,7 +1025,7 @@ function module:OnLogin()
 		AddNewContainer("Bank", 13, "BankDecor", filters.bankDecor)
 		if compactLayout then AddNewContainer("Bank", 1, "BankOther", filters.onlyBank) end
 
-		f.bank = MyContainer:New("Bank", {Bags = "bank", BagType = "Bank"})
+		f.bank = MyContainer:New("Bank", {Bags = bagStrings.bank, BagType = "Bank"})
 		f.bank.__anchor = {"BOTTOMLEFT", 50, 50}
 		f.bank:SetPoint(unpack(f.bank.__anchor))
 		f.bank:SetFilter(compactLayout and function() end or filters.onlyBank, true)
@@ -1052,7 +1041,7 @@ function module:OnLogin()
 		AddNewContainer("Account", 10, "AccountGoods", filters.accountGoods)
 		if compactLayout then AddNewContainer("Account", 1, "AccountOther", filters.accountbank) end
 
-		f.accountbank = MyContainer:New("Account", {Bags = "accountbank", BagType = "Account"})
+		f.accountbank = MyContainer:New("Account", {Bags = bagStrings.accountbank, BagType = "Account"})
 		f.accountbank:SetFilter(compactLayout and function() end or filters.accountbank, true)
 		f.accountbank:SetPoint(unpack(f.bank.__anchor))
 		f.accountbank:Hide()

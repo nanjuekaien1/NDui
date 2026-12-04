@@ -28,6 +28,36 @@ local global = C_AddOns.GetAddOnMetadata(parent, 'X-cargBags')
 local cargBags = CreateFrame("Button")
 
 ns.cargBags = cargBags
+
+local bagStrings = {
+	reagentbag = { Enum.BagIndex.ReagentBag or 5 },
+	normal = {
+		Enum.BagIndex.Backpack or 0,
+		Enum.BagIndex.Bag_1 or 1,
+		Enum.BagIndex.Bag_2 or 2,
+		Enum.BagIndex.Bag_3 or 3,
+		Enum.BagIndex.Bag_4 or 4,
+	},
+	bank = {
+		Enum.BagIndex.CharacterBankTab_1 or 6,
+		Enum.BagIndex.CharacterBankTab_2 or 7,
+		Enum.BagIndex.CharacterBankTab_3 or 8,
+		Enum.BagIndex.CharacterBankTab_4 or 9,
+		Enum.BagIndex.CharacterBankTab_5 or 10,
+		Enum.BagIndex.CharacterBankTab_6 or 11,
+	},
+	accountbank = {
+		Enum.BagIndex.AccountBankTab_1 or 15,
+		Enum.BagIndex.AccountBankTab_2 or 16,
+		Enum.BagIndex.AccountBankTab_3 or 17,
+		Enum.BagIndex.AccountBankTab_4 or 18,
+		Enum.BagIndex.AccountBankTab_5 or 19,
+	},
+}
+bagStrings.bags = { unpack(bagStrings.normal) }
+table.insert(bagStrings.bags, bagStrings.reagentbag[1])
+cargBags.BagStrings = bagStrings
+
 if(global) then
 	_G[global] = cargBags
 end

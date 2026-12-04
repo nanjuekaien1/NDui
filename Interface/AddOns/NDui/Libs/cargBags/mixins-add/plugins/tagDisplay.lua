@@ -31,7 +31,7 @@ DESCRIPTION
 		money - formatted money display
 
 	The space-tag still needs .bags defined in the plugin!
-	e.g. tagDisplay.bags = cargBags:ParseBags("backpack+bags")
+	e.g. tagDisplay.bags = cargBags:ParseBags("bags")
 
 DEPENDENCIES
 	mixins/api-common.lua
@@ -42,6 +42,7 @@ CALLBACKS
 local _, ns = ...
 local B, C, L, DB = unpack(ns)
 local cargBags = ns.cargBags
+local bagStrings = cargBags.BagStrings
 
 local GetContainerNumFreeSlots = C_Container.GetContainerNumFreeSlots
 
@@ -98,8 +99,8 @@ local function GetNumFreeSlots(name)
 
 	if name == "Bag" then
 		local totalFree, freeSlots, bagFamily = 0
-		for i = 0, 4 do -- reagent bank excluded
-			freeSlots, bagFamily = GetContainerNumFreeSlots(i)
+		for _, bagID in ipairs(bagStrings.normal) do -- reagent bag excluded
+			freeSlots, bagFamily = GetContainerNumFreeSlots(bagID)
 			if bagFamily == 0 then
 				totalFree = totalFree + freeSlots
 			end
@@ -107,17 +108,17 @@ local function GetNumFreeSlots(name)
 		return totalFree
 	elseif name == "Bank" then
 		local numFreeSlots = 0
-		for bagID = 6, 11 do
+		for _, bagID in ipairs(bagStrings.bank) do
 			numFreeSlots = numFreeSlots + GetContainerNumFreeSlots(bagID)
 		end
 		return numFreeSlots
 	elseif name == "Reagent" then
 		return GetContainerNumFreeSlots(-3)
 	elseif name == "BagReagent" then
-		return GetContainerNumFreeSlots(5)
+		return GetContainerNumFreeSlots(bagStrings.reagentbag[1])
 	elseif name == "Account" then
 		local numFreeSlots = 0
-		for bagID = 12, 16 do
+		for _, bagID in ipairs(bagStrings.accountbank) do
 			numFreeSlots = numFreeSlots + GetContainerNumFreeSlots(bagID)
 		end
 		return numFreeSlots
