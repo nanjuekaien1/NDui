@@ -43,7 +43,6 @@ StaticPopupDialogs[DELETE_GROUP] = {
 		groups[group.key] = nil
 		C.db.AuraWatchRules[group.key] = nil
 		C.db.Mover["NDuiAuraWatch"..group.key] = nil
-		if not next(groups) then A:NewAuraWatchGroup() end
 		RefreshEditor()
 	end,
 }
@@ -131,6 +130,7 @@ end
 
 local function OpenGroupMenu(button, group)
 	MenuUtil.CreateContextMenu(button, function(_, menu)
+		local isPreset = A:IsAuraWatchPreset(group.key)
 		menu:CreateTitle(group.name)
 		menu:CreateButton(L["AuraWatch Rename"], function()
 			OpenInput(L["AuraWatch Rename"], group.name, 60, function(text)
@@ -141,24 +141,31 @@ local function OpenGroupMenu(button, group)
 				end
 			end)
 		end)
-		if group.kind ~= 3 then
-			SelectGroupField(menu, L["AuraWatch Unit"], group, "unit", {PLAYER, TARGET, L["AuraWatch Focus Unit"], PET})
-		end
-		SelectGroupField(menu, L["AuraWatch Aura Type"], group, "kind",
-			{L["AuraWatch Buff"], L["AuraWatch Debuff"], L["AuraWatch Cooldown"]})
-		if group.kind ~= 3 then
-			local mine = L["AuraWatch Mine"]
-			local source, update = CreateValueButton(menu, L["AuraWatch Source"], function()
-				return group.mine and mine or ALL
+		if isPreset then
+			local settings, key = C.db.AuraWatch, group.key
+			menu:CreateCheckbox(L["AuraWatch Show Preset"], function() return settings[key] end, function()
+				settings[key] = not settings[key]
 			end)
-			source:CreateRadio(ALL, function() return not group.mine end, function()
-				group.mine = false
-				update()
-			end)
-			source:CreateRadio(mine, function() return group.mine end, function()
-				group.mine = true
-				update()
-			end)
+		else
+			if group.kind ~= 3 then
+				SelectGroupField(menu, L["AuraWatch Unit"], group, "unit", {PLAYER, TARGET, L["AuraWatch Focus Unit"], PET})
+			end
+			SelectGroupField(menu, L["AuraWatch Aura Type"], group, "kind",
+				{L["AuraWatch Buff"], L["AuraWatch Debuff"], L["AuraWatch Cooldown"]})
+			if group.kind ~= 3 then
+				local mine = L["AuraWatch Mine"]
+				local source, update = CreateValueButton(menu, L["AuraWatch Source"], function()
+					return group.mine and mine or ALL
+				end)
+				source:CreateRadio(ALL, function() return not group.mine end, function()
+					group.mine = false
+					update()
+				end)
+				source:CreateRadio(mine, function() return group.mine end, function()
+					group.mine = true
+					update()
+				end)
+			end
 		end
 		SelectGroupField(menu, L["GrowthDirection"], group, "direction",
 			{L["LEFT"], L["RIGHT"], L["TOP"], L["BOTTOM"]})
@@ -170,9 +177,11 @@ local function OpenGroupMenu(button, group)
 			A:NewAuraWatchGroup()
 			RefreshEditor()
 		end)
-		menu:CreateButton(RED_FONT_COLOR:WrapTextInColorCode(L["AuraWatch Remove Group"]), function()
-			StaticPopup_Show(DELETE_GROUP, group.name, nil, group)
-		end)
+		if not isPreset then
+			menu:CreateButton(RED_FONT_COLOR:WrapTextInColorCode(L["AuraWatch Remove Group"]), function()
+				StaticPopup_Show(DELETE_GROUP, group.name, nil, group)
+			end)
+		end
 	end)
 end
 
@@ -203,6 +212,14 @@ local function OpenSpellMenu(button)
 				RefreshEditor()
 			end)
 		end)
+		if A:IsAuraWatchPreset(group.key) then
+			menu:CreateCheckbox(L["AuraWatch Hide Spell"], function() return style.hidden end, function()
+				style.hidden = not style.hidden
+				A:SaveAuraWatchRule(group.key, spellID, style)
+				RefreshEditor()
+			end)
+			return
+		end
 		menu:CreateButton(RED_FONT_COLOR:WrapTextInColorCode(L["AuraWatch Remove Spell"]), function()
 			local _, _, ids = A:ParseAuraWatchSpells(group.spells)
 			for index, id in ipairs(ids) do
@@ -236,7 +253,7 @@ local function CreateView()
 	view.addButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	view.addButton:RegisterForDrag("LeftButton")
 	view.addButton:SetScript("OnClick", function(self, button)
-		if button == "RightButton" then
+		if button == "RightButton" or A:IsAuraWatchPreset(view.group.key) then
 			OpenGroupMenu(self, view.group)
 		else
 			AddSpells(view.group)
@@ -254,7 +271,8 @@ local function CreateView()
 	view.addButton:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:SetText(view.group.name, 1, .8, 0)
-		GameTooltip:AddLine(L["AuraWatch Add Button Tip"], .6, .8, 1, true)
+		local tip = A:IsAuraWatchPreset(view.group.key) and "AuraWatch Preset Button Tip" or "AuraWatch Add Button Tip"
+		GameTooltip:AddLine(L[tip], .6, .8, 1, true)
 		GameTooltip:Show()
 	end)
 	view.addButton:SetScript("OnLeave", HideTooltip)
@@ -284,8 +302,7 @@ RefreshEditor = function()
 		view.addButton.vertical:SetSize(thickness, length)
 		view.addButton:ClearAllPoints()
 		view.addButton:SetPoint(direction.anchor, view, direction.anchor, -direction.x * buttonOffset, -direction.y * buttonOffset)
-		local _, _, ids = A:ParseAuraWatchSpells(group.spells)
-		ids = ids or {}
+		local ids = A:GetAuraWatchSpellIDs(group, true) or {}
 		for i, id in ipairs(ids) do
 			local icon = view.icons[i]
 			if not icon then
@@ -304,7 +321,9 @@ RefreshEditor = function()
 			end
 			icon.group, icon.spellID = group, tonumber(id)
 			local style = A:GetAuraWatchRule(group.key, icon.spellID)
+			local hidden = A:IsAuraWatchPreset(group.key) and style.hidden
 			icon.Icon:SetTexture(C_Spell.GetSpellTexture(icon.spellID) or 134400)
+			icon:SetAlpha(hidden and .45 or 1)
 			icon:SetSize(size, size)
 			icon:ClearAllPoints()
 			icon:SetPoint(direction.anchor, view, direction.anchor, direction.x * (i - 1) * step, direction.y * (i - 1) * step)
@@ -313,7 +332,7 @@ RefreshEditor = function()
 			B.SetFontSize(icon.timer, group.fontSize)
 			icon.timer:SetShown(i == 1)
 			icon:Show()
-			A:SetAuraWatchGlow(icon, style.glow)
+			A:SetAuraWatchGlow(icon, style.glow and not hidden)
 		end
 		for i = #ids + 1, #view.icons do view.icons[i]:Hide() end
 		view:Show()
@@ -321,10 +340,16 @@ RefreshEditor = function()
 	for i = #groups + 1, #views do views[i]:Hide() end
 end
 
+function A:RefreshAuraWatchEditor()
+	if editor and editor:IsShown() then RefreshEditor() end
+end
+
 local function CloseEditor()
 	StaticPopup_Hide(WATCH_INPUT)
 	StaticPopup_Hide(DELETE_GROUP)
+	A.watchEditing = nil
 	if A.watchDisplay then A.watchDisplay:SetAlpha(1) end
+	A:RefreshAuraWatch()
 end
 
 function A:ToggleAuraWatchEditor()
@@ -349,9 +374,8 @@ function A:ToggleAuraWatchEditor()
 		done:SetScript("OnClick", function() editor:Hide() end)
 	end
 
-	C.db.AuraWatch.Enable = true
-	if #A:GetAuraWatchGroups() == 0 then A:NewAuraWatchGroup() end
 	RefreshEditor()
+	A.watchEditing = true
 	if A.watchDisplay then A.watchDisplay:SetAlpha(0) end
 	editor:Show()
 end
