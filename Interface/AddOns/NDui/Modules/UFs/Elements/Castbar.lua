@@ -3,7 +3,7 @@ local B, C, L, DB = unpack(ns)
 local UF = B:GetModule("UnitFrames")
 
 -- Tick counts for the player channel spells previously supported by the castbar.
-local channelingTicks = {
+UF.DefaultChannelTicks = {
 	[740] = 4,		-- 宁静
 	[755] = 5,		-- 生命通道
 	[5143] = 4, 	-- 奥术飞弹
@@ -11,7 +11,6 @@ local channelingTicks = {
 	[15407] = 6,	-- 精神鞭笞
 	[47757] = 3,	-- 苦修
 	[47758] = 3,	-- 苦修
-	[48045] = 6,	-- 精神灼烧
 	[64843] = 4,	-- 神圣赞美诗
 	[120360] = 15,	-- 弹幕射击
 	[198013] = 10,	-- 眼棱
@@ -29,7 +28,7 @@ local channelingTicks = {
 }
 
 function UF:GetChannelTickCount(spellID)
-	return C.db["ChannelTicks"][spellID] or channelingTicks[spellID]
+	return C.db["ChannelTicks"][spellID] or self.DefaultChannelTicks[spellID]
 end
 
 function UF:Castbar_Start(unit, spellID, notInterruptible)
