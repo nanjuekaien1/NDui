@@ -933,13 +933,11 @@ function module:UpdateAllBags()
 end
 
 function module:OpenBags()
-	OpenAllBags(true)
+	cargBags:SetBagsShown(true)
 end
 
 function module:CloseBags()
-	if self.Bags and self.Bags:IsShown() then
-		ToggleAllBags()
-	end
+	cargBags:SetBagsShown(false)
 end
 
 function module:GetPurchaseButton()
@@ -1062,10 +1060,15 @@ function module:OnLogin()
 		end
 	end
 
+	BankFrame:SetParent(B.HiddenFrame)
+
+	-- The hidden parent prevents Blizzard's visibility scripts from running.
 	local initBagType
 	function Backpack:OnBankOpened()
-		BankFrame:Show()
+		BankFrame:RefreshTabVisibility()
+		BankFrame:SelectDefaultTab()
 		BankFrame.BankPanel:Show()
+		BankFrame.BankPanel:OnShow()
 
 		if not initBagType then
 			module:UpdateBagSize()
@@ -1075,6 +1078,7 @@ function module:OnLogin()
 
 	function Backpack:OnBankClosed()
 		BankFrame.BankPanel:Hide()
+		BankFrame.BankPanel:OnHide()
 		self:GetContainer("Bank"):Hide()
 		self:GetContainer("Account"):Hide()
 
@@ -1556,8 +1560,8 @@ function module:OnLogin()
 
 	-- Init
 	C_Timer_After(0, function()
-		ToggleAllBags()
-		ToggleAllBags()
+		Backpack:Toggle()
+		Backpack:Toggle()
 	end)
 	module.initComplete = true
 
